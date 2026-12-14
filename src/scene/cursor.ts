@@ -1,5 +1,6 @@
 import OBR from "@owlbear-rodeo/sdk";
 import type { Item, Vector2 } from "@owlbear-rodeo/sdk";
+import { PIN_ANGLE } from "../ui/pinShape";
 import { getScale, round } from "../util";
 import { buildPin } from "./pin";
 
@@ -103,7 +104,6 @@ async function create(): Promise<void> {
   const items = buildPin({
     position,
     color: wanted.color,
-    angle: 0,
     scale: gridScale,
     ghost: true,
   }).map((item): Item => ({
@@ -167,7 +167,8 @@ async function animate(): Promise<void> {
   sway(dx, dy, dt);
   position = next;
 
-  const rotation = round(angle);
+  // Качается вокруг острия, поэтому остриё всегда точно под курсором
+  const rotation = PIN_ANGLE + round(angle);
   await OBR.scene.local.updateItems(
     ghost.items,
     (drafts) => {

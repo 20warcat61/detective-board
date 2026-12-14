@@ -3,11 +3,10 @@ import type { KeyboardEvent, PointerEvent } from "react";
 import { COLORS, parseHex } from "../constants";
 import { hexToHsv, hsvToHex } from "./color";
 import type { Hsv } from "./color";
-import { PIN_BOX, bodySegments, overlayFile, toSvgPath, turned } from "./pinShape";
+import { PIN_ANGLE, PIN_BOX, bodySegments, overlayFile, placed, toSvgPath } from "./pinShape";
 
 // Темнее этого круг не показываем и не выбираем, иначе на нём всё чёрное
 const WHEEL_MIN_BRIGHTNESS = 0.4;
-const SAMPLE_ANGLE = -30; // наклон пина-образца
 
 type Props = {
   color: string; // всегда в виде «#rrggbb»
@@ -66,7 +65,7 @@ export default function ColorPicker({ color, onChange }: Props) {
   };
 
   const angle = (hsv.h * Math.PI) / 180;
-  const sampleUrl = new URL(overlayFile(SAMPLE_ANGLE, 0), window.location.href).href;
+  const sampleUrl = new URL(overlayFile(), window.location.href).href;
 
   return (
     <div className="picker">
@@ -114,15 +113,17 @@ export default function ColorPicker({ color, onChange }: Props) {
 
         <div className="sample">
           {/* Образец: ровно так пин будет выглядеть на карте */}
-          <svg viewBox="-44 -40 112 84" role="img" aria-label="Образец пина">
-            <path d={toSvgPath(bodySegments(turned(SAMPLE_ANGLE)))} fill={color} />
-            <image
-              href={sampleUrl}
-              x={PIN_BOX.x}
-              y={PIN_BOX.y}
-              width={PIN_BOX.width}
-              height={PIN_BOX.height}
-            />
+          <svg viewBox="-40 -82 112 94" role="img" aria-label="Образец пина">
+            <g transform={`rotate(${PIN_ANGLE})`}>
+              <path d={toSvgPath(bodySegments(placed()))} fill={color} />
+              <image
+                href={sampleUrl}
+                x={PIN_BOX.x}
+                y={PIN_BOX.y}
+                width={PIN_BOX.width}
+                height={PIN_BOX.height}
+              />
+            </g>
           </svg>
           <input
             className="hex"

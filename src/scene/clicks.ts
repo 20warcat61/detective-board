@@ -24,12 +24,14 @@ export async function handlePinClick(event: ToolEvent, color: string): Promise<b
   return false;
 }
 
-// Берёт пин рядом с кликом, а если его нет — ставит новый
+// Берёт пин, по корпусу которого кликнули или чьё остриё рядом, иначе ставит новый
 async function pinAt(event: ToolEvent, color: string) {
   const s = await getScale();
   const click = event.pointerPosition;
   const pins = await OBR.scene.items.getItems((i) => i.metadata[PIN_KEY] === true);
-  const near = pins
+  const near =
+    pins.find((p) => p.id === event.target?.id) ??
+    pins
       .filter((p) => distance(p.position, click) <= SNAP_RADIUS * s)
       .sort((p, q) => distance(p.position, click) - distance(q.position, click))[0];
 

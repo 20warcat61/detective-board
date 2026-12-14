@@ -3,16 +3,14 @@ import type { Image, Item, PathCommand, Vector2 } from "@owlbear-rodeo/sdk";
 import { GROUP_KEY, PIN_KEY, paletteColor } from "../constants";
 import {
   IMAGE_SCALE,
+  PIN_ANGLE,
   PIN_BOX,
-  PIN_VARIANTS,
   bodySegments,
   overlayFile,
-  snapAngle,
-  turned,
+  placed,
 } from "../ui/pinShape";
 import type { Segment } from "../ui/pinShape";
 import { getScale } from "../util";
-import { randomPinAngle } from "./angle";
 
 // Пин состоит из двух деталей:
 // 1) корпус — векторный силуэт, залитый любым цветом. Это главная деталь;
@@ -35,18 +33,15 @@ function toCommands(segments: Segment[]): PathCommand[] {
 }
 
 // Только собирает детали пина, на карту ничего не добавляет.
-// angle: 0 — шляпкой вверх, плюс — по часовой (округляется до шага картинок).
+// position — точка прокола (остриё иглы). Все пины наклонены на PIN_ANGLE.
 // scale: DPI сетки / 150. ghost: полупрозрачный «призрак» под курсором
 export function buildPin(o: {
   position: Vector2;
   color: string;
-  angle: number;
   scale: number;
   ghost?: boolean;
 }): Item[] {
   const ghost = o.ghost ?? false;
-  const angle = snapAngle(o.angle);
-  const variant = ghost ? 0 : Math.floor(Math.random() * PIN_VARIANTS);
   const rootId = crypto.randomUUID();
   const z = Date.now();
 
@@ -54,7 +49,8 @@ export function buildPin(o: {
   const body = buildPath()
     .id(rootId)
     .position(o.position)
-    .commands(toCommands(bodySegments(turned(angle, o.scale))))
+    .rotation(PIN_ANGLE)
+    .commands(toCommands(bodySegments(placed(o.scale))))
     .fillRule("nonzero")
     .fillColor(paletteColor(o.color))
     .fillOpacity(ghost ? 0.45 : 1)
@@ -70,7 +66,7 @@ export function buildPin(o: {
     .build();
 
   // Полный адрес картинки: работает и когда расширение лежит в подпапке
-  const url = new URL(overlayFile(angle, variant, ghost), window.location.href).href;
+  const url = new URL(overlayFile(ghost), window.location.href).href;
 
   // dpi картинки подобран так, что под сетку сцены она масштабируется сама
   const overlay = buildImage(
@@ -86,6 +82,7 @@ export function buildPin(o: {
     },
   )
     .position(o.position)
+    .rotation(PIN_ANGLE)
     .attachedTo(rootId)
     .layer("ATTACHMENT")
     .zIndex(z + 1)
@@ -106,7 +103,6 @@ export async function createPin(
   const items = buildPin({
     position: pos,
     color,
-    angle: randomPinAngle(),
     scale: await getScale(),
   });
 

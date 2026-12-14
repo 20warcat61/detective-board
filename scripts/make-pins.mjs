@@ -8,12 +8,9 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  ANGLE_LIMIT,
-  ANGLE_STEP,
   IMAGE_SCALE,
-  NEEDLE_TIP_Y,
+  PIN_ANGLE,
   PIN_BOX,
-  PIN_VARIANTS,
   bodySegments,
   curveTo,
   ellipse,
@@ -21,9 +18,9 @@ import {
   move,
   needle,
   overlayFile,
+  placed,
   rotate,
   toSvgPath,
-  turned,
   waist,
 } from "../src/ui/pinShape.ts";
 
@@ -33,7 +30,9 @@ const publicDir = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
 const SHADOW = "#0b0805";
 const GRIME = "#17110b"; // грязь
 const DUST = "#cbbf9f"; // пыль и выгоревшие места
-const LIGHT = { x: 0.978, y: 0.209 }; // куда падает тень, одинаково при любом наклоне
+// Куда падает тень. Готовый пин поворачивается на PIN_ANGLE, поэтому здесь
+// направление повёрнуто заранее в обратную сторону
+const LIGHT = rotate(0.978, 0.209, -PIN_ANGLE);
 const HEIGHT = 0.9; // насколько высоко пин торчит над доской
 
 const gray = (brightness) => {
@@ -54,10 +53,11 @@ function seeded(seed) {
 
 // Тень: части пина сдвигаются тем дальше, чем выше они над остриём.
 // spread > 1 делает слой шире — так получается мягкий край
-function shadowPath(angle, spread) {
+function shadowPath(spread) {
+  const t = placed();
   const cast = (x, y, height) => {
-    const p = rotate(x, y, angle);
-    const h = (NEEDLE_TIP_Y - height) * HEIGHT;
+    const p = t(x, y);
+    const h = -t(0, height).y * HEIGHT; // высота над остриём
     return { x: p.x + LIGHT.x * h, y: p.y + LIGHT.y * h };
   };
   // Диски сдвигаются целиком, талия и игла — по точкам
@@ -122,19 +122,18 @@ function scratches(t, random) {
 }
 
 // Все слои одной картинки в виде SVG-контуров
-function describe(angle, variant) {
-  const t = turned(angle);
-  const random = seeded(1000 + variant * 77);
-  const tip = rotate(0, NEEDLE_TIP_Y, angle);
-  // Прокол лежит на доске и не наклоняется вместе с пином
-  const flat = (x, y) => ({ x: tip.x + x, y: tip.y + y });
+function describe() {
+  const t = placed();
+  const random = seeded(1000);
+  // Прокол в начале координат, то есть ровно на острие
+  const flat = (x, y) => ({ x, y });
   const d = toSvgPath;
 
   // Нижний слой: тень, вмятина, игла, прокол. Из него вырезается корпус
   const under = [
-    { d: d(shadowPath(angle, 1.2)), fill: SHADOW, alpha: 0.13, blur: 1.3 },
-    { d: d(shadowPath(angle, 1.06)), fill: SHADOW, alpha: 0.2, blur: 1.3 },
-    { d: d(shadowPath(angle, 0.9)), fill: SHADOW, alpha: 0.3, blur: 1.3 },
+    { d: d(shadowPath(1.2)), fill: SHADOW, alpha: 0.13, blur: 1.3 },
+    { d: d(shadowPath(1.06)), fill: SHADOW, alpha: 0.2, blur: 1.3 },
+    { d: d(shadowPath(0.9)), fill: SHADOW, alpha: 0.3, blur: 1.3 },
     { d: d(ellipse(flat, 0, 0, 7.5, 4.5)), fill: GRIME, alpha: 0.3 },
     { d: d(needle(t, 2.8)), fill: "#4b4a45", stroke: "#1f1d1a", width: 1.2, alpha: 1 },
     { d: d(ellipse(flat, 0, 0, 3.8, 2.4)), fill: "#0d0a07", alpha: 0.95 },
@@ -271,19 +270,17 @@ const page = await browser.newPage();
 let count = 0;
 let clipped = 0;
 
-async function save(angle, variant, ghost) {
-  const scene = describe(angle, variant);
+async function save(ghost) {
+  const scene = describe();
   const result = await page.evaluate(paint, { scene, box: PIN_BOX, k: IMAGE_SCALE, ghost });
   const png = Buffer.from(result.url.split(",")[1], "base64");
-  writeFileSync(join(publicDir, overlayFile(angle, variant, ghost)), png);
+  writeFileSync(join(publicDir, overlayFile(ghost)), png);
   count++;
   if (result.clipped) clipped++;
 }
 
-for (let angle = -ANGLE_LIMIT; angle <= ANGLE_LIMIT; angle += ANGLE_STEP) {
-  for (let variant = 0; variant < PIN_VARIANTS; variant++) await save(angle, variant, false);
-  await save(angle, 0, true);
-}
+await save(false); // обычный пин
+await save(true); // полупрозрачный, под курсором
 
 await browser.close();
 console.log(`Готово: ${count} картинок в public/pins`);
