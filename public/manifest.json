@@ -1,0 +1,15 @@
+{
+  "name": "Детективная доска",
+  "version": "1.0.0",
+  "manifest_version": 1,
+  "description": "Детективная доска для расследований: булавки и нити на сцене Owlbear Rodeo",
+  "icon": "/icon.svg",
+  "action": {
+    "title": "Детективная доска",
+    "icon": "/icon.svg",
+    "popover": "/",
+    "width": 300,
+    "height": 400
+  },
+  "background_url": "/?background=true"
+}

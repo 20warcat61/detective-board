@@ -1,0 +1,3 @@
+# Для запасного хостинга (Cloudflare Pages или Netlify). GitHub Pages этот файл не читает.
+/*
+  Access-Control-Allow-Origin: *

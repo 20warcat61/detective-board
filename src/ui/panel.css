@@ -1,0 +1,332 @@
+/* Оформление окна: бланк оперативного досье — графит, тёмная бумага, тонкие линейки */
+
+/* Шрифты лежат рядом (лицензия fonts/OFL.txt), из интернета ничего не грузится */
+@font-face {
+  font-family: "PT Mono";
+  src: url("./fonts/pt-mono-cyrillic-400-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "PT Mono";
+  src: url("./fonts/pt-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2122, U+2212;
+}
+@font-face {
+  font-family: "PT Sans Narrow";
+  font-weight: 700;
+  src: url("./fonts/pt-sans-narrow-cyrillic-700-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "PT Sans Narrow";
+  font-weight: 700;
+  src: url("./fonts/pt-sans-narrow-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2122, U+2212;
+}
+
+:root {
+  color-scheme: dark;
+  --graphite: #171815;
+  --paper: #1f201c;
+  --paper-light: #2a2b25;
+  --rule: #45463c;
+  --ink: #d8d3c1;
+  --faded: #969386;
+  --stamp: #cc6a57;
+  --mono: "PT Mono", ui-monospace, monospace;
+  --narrow: "PT Sans Narrow", "Arial Narrow", sans-serif;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--graphite);
+}
+
+.panel {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 12px;
+  color: var(--ink);
+  font: 11px/1.35 var(--mono);
+  /* еле заметное зерно бумаги */
+  background: var(--graphite)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .85 0 0 0 0 .82 0 0 0 0 .72 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.panel > * {
+  flex-shrink: 0;
+}
+
+.panel h1 {
+  margin: 0;
+  padding-bottom: 5px;
+  border-bottom: 3px double var(--rule);
+  font: 700 18px/1.1 var(--narrow);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.panel button,
+.panel input {
+  font: inherit;
+  color: inherit;
+}
+
+.panel button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.panel button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.panel :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+/* ---------- режимы ---------- */
+
+.modes {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.panel .mode {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  text-align: left;
+}
+
+.panel .mode + .mode {
+  border-top: 1px solid var(--rule);
+}
+
+.panel .mode:not(:disabled):hover,
+.panel .mode[aria-pressed="true"] {
+  background: var(--paper-light);
+}
+
+.panel .mode[aria-pressed="true"] {
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+.mode-box {
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--faded);
+}
+
+.mode[aria-pressed="true"] .mode-box {
+  border-color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--graphite),
+    0 0 0 2px var(--ink);
+}
+
+.mode-title {
+  flex: 1;
+  font: 700 15px var(--narrow);
+  letter-spacing: 0.02em;
+}
+
+.mode-hint {
+  color: var(--faded);
+}
+
+/* ---------- выбор цвета ---------- */
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.picker-top {
+  display: flex;
+  gap: 10px;
+}
+
+/* круг в оправе с делениями, как шкала прибора */
+.dial {
+  position: relative;
+  flex: none;
+  width: 116px;
+  height: 116px;
+}
+
+.dial-ticks {
+  position: absolute;
+  inset: 0;
+  stroke: var(--faded);
+  stroke-width: 0.8;
+}
+
+.wheel {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  cursor: crosshair;
+  touch-action: none;
+  background:
+    radial-gradient(circle closest-side, #fff, rgb(255 255 255 / 0)),
+    conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+
+.wheel-shade {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #000;
+}
+
+.wheel-mark {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -6.5px 0 0 -6.5px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 0 0 1px #000;
+  pointer-events: none;
+}
+
+/* карточка с образцом */
+.sample {
+  flex: 1;
+  min-width: 0;
+  height: 116px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--rule);
+}
+
+.sample svg {
+  display: block;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  background: #a39a82;
+}
+
+.panel .hex {
+  box-sizing: border-box;
+  width: 100%;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: var(--paper);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+}
+
+.brightness {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--faded);
+}
+
+.brightness input {
+  flex: 1;
+  height: 8px;
+  margin: 3px 0;
+  border: 1px solid var(--rule);
+  appearance: none;
+  cursor: pointer;
+}
+
+.brightness input::-webkit-slider-thumb {
+  appearance: none;
+  width: 7px;
+  height: 16px;
+  border: 1px solid #000;
+  background: var(--ink);
+}
+
+.brightness input::-moz-range-thumb {
+  width: 7px;
+  height: 16px;
+  border: 1px solid #000;
+  border-radius: 0;
+  background: var(--ink);
+}
+
+.presets {
+  display: flex;
+  gap: 5px;
+}
+
+.panel .preset {
+  flex: 1;
+  height: 18px;
+  padding: 0;
+  border: 1px solid #5a5b50;
+}
+
+.panel .preset[aria-pressed="true"] {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ---------- удаление и подсказка ---------- */
+
+.actions {
+  display: flex;
+  border: 1px solid var(--rule);
+}
+
+.panel .actions button {
+  flex: 1;
+  height: 30px;
+  padding: 0 4px;
+  font: 700 13px var(--narrow);
+  letter-spacing: 0.02em;
+}
+
+.panel .actions button + button {
+  border-left: 1px solid var(--rule);
+}
+
+.panel .actions button:not(:disabled):hover {
+  background: var(--paper-light);
+}
+
+.panel .actions .danger {
+  color: var(--stamp);
+}
+
+.panel .actions button.danger.armed {
+  background: var(--stamp);
+  color: var(--graphite);
+}
+
+.status {
+  margin: 0;
+  color: var(--faded);
+}
+
+.status.error {
+  color: var(--stamp);
+}
